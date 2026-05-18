@@ -1,0 +1,30 @@
+### Java / Gradle ###
+HELP.md
+.gradle
+build/
+!gradle/wrapper/gradle-wrapper.jar
+!**/src/main/**/build/
+!**/src/test/**/build/
+*.log
+out/
+
+### IntelliJ ###
+.idea/
+*.iws
+*.iml
+*.ipr
+
+### VS Code ###
+.vscode/
+
+### Node ###
+node_modules/
+dist/
+.DS_Store
+
+### Env ###
+.env
+.env.local
+
+### TS build cache ###
+*.tsbuildinfo
