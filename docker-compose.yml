@@ -1,0 +1,64 @@
+services:
+  markdownnote-backend:
+    build: ./backend
+    image: markdownnote-backend
+    container_name: markdownnote-backend
+    restart: unless-stopped
+    expose:
+      - "${TOMCAT_PORT:-8097}"
+    environment:
+      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILE_ACTIVE:-prod}
+      - TOMCAT_PORT=${TOMCAT_PORT:-8097}
+      - JWT_SECRET=${JWT_SECRET}
+      - ENCRYPTION_SECRET=${ENCRYPTION_SECRET}
+      - DB_URL=${DB_URL}
+      - DB_USERNAME=${DB_USERNAME}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - TZ=Asia/Seoul
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - infra-net
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.markdownnote-backend.rule=Host(`note.matchhub.co.kr`) && (PathPrefix(`/api`) || PathPrefix(`/actuator`) || PathPrefix(`/swagger-ui`) || PathPrefix(`/api-docs`) || PathPrefix(`/v3/api-docs`))"
+      - "traefik.http.routers.markdownnote-backend.entrypoints=websecure"
+      - "traefik.http.routers.markdownnote-backend.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.markdownnote-backend.priority=100"
+      - "traefik.http.services.markdownnote-backend.loadbalancer.server.port=${TOMCAT_PORT:-8097}"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:${TOMCAT_PORT:-8097}/actuator/health/liveness"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 180s
+
+  markdownnote-frontend:
+    build: ./frontend
+    image: markdownnote-frontend
+    container_name: markdownnote-frontend
+    restart: unless-stopped
+    environment:
+      - TZ=Asia/Seoul
+    networks:
+      - infra-net
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.markdownnote-frontend.rule=Host(`note.matchhub.co.kr`)"
+      - "traefik.http.routers.markdownnote-frontend.entrypoints=websecure"
+      - "traefik.http.routers.markdownnote-frontend.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.markdownnote-frontend.priority=10"
+      - "traefik.http.services.markdownnote-frontend.loadbalancer.server.port=80"
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    depends_on:
+      markdownnote-backend:
+        condition: service_healthy
+
+networks:
+  infra-net:
+    external: true
